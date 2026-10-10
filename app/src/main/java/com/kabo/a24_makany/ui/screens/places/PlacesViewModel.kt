@@ -34,7 +34,7 @@ class PlacesViewModel(
 
     fun savePlace(place: PlaceEntity) {
         viewModelScope.launch {
-            if (isPlaceNameTakenUseCase(place.name)) {
+            if (isPlaceNameTakenUseCase(place.name, excludeId = place.id)) {
                     // lesa
             } else {
                 repo.upsert(place)

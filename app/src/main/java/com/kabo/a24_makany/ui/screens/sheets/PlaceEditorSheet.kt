@@ -2,41 +2,17 @@ package com.kabo.a24_makany.ui.screens.sheets
 
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.util.Log
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AddAPhoto
-import androidx.compose.material.icons.outlined.AddHome
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.LocalCafe
-import androidx.compose.material.icons.outlined.Map
-import androidx.compose.material.icons.outlined.Park
-import androidx.compose.material.icons.outlined.PhotoLibrary
-import androidx.compose.material.icons.outlined.Restaurant
-import androidx.compose.material.icons.outlined.WorkOutline
 import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -45,24 +21,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.viewmodel.compose.viewModel
-import coil3.compose.AsyncImage
 import com.kabo.a24_makany.data.local.PlaceEntity
+import com.kabo.a24_makany.ui.components.AddressBox
+import com.kabo.a24_makany.ui.components.CategoryChips
+import com.kabo.a24_makany.ui.components.PlaceImagePicker
 import com.kabo.a24_makany.ui.components.SheetTextField
 import com.kabo.a24_makany.ui.components.SheetsButton
 import com.kabo.a24_makany.ui.screens.places.PlacesViewModel
-import com.kabo.a24_makany.ui.theme.Primary
-import com.kabo.a24_makany.ui.theme.Shape
-import com.kabo.a24_makany.ui.theme.Surface
 import com.kabo.a24_makany.utils.ImageStorageHelper
+import org.koin.compose.viewmodel.koinViewModel
 
 
 @Composable
@@ -130,12 +101,12 @@ fun PlaceEditorSheet(
         }
     }
 
-    val vm: PlacesViewModel = viewModel()
+    val vm: PlacesViewModel = koinViewModel()
     ModalBottomSheet(
         onDismissRequest = onDismiss
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+            modifier = Modifier.padding(top = 2.dp , bottom = 6.dp , start = 16.dp , end = 16.dp)
 
         ) {
             Text(
@@ -143,114 +114,33 @@ fun PlaceEditorSheet(
                 style = MaterialTheme.typography.titleLarge,
             )
             Spacer(modifier = Modifier.height(6.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .height(160.dp)
-                    .fillMaxWidth()
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .fillMaxHeight()
-                        .weight(1f)
-                        .clip(Shape.medium)
-                        .background(Color.LightGray)
-                        .clickable {},
-                    contentAlignment = Alignment.Center
-                ) {
-                    when {
-                        selectedImageUri != null -> {
-                            // الصورة الجديدة من الكاميرا أو الجاليري
-                            AsyncImage(
-                                model = selectedImageUri,
-                                contentDescription = null,
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop
-                            )
-                        }
+            PlaceImagePicker(
+                selectedImageUri = selectedImageUri,
+                currentImagePath = currentImagePath,
+                onGalleryClick = { imagePicker.launch("image/*") },
+                onCameraClick = {
+                    if (ContextCompat.checkSelfPermission(
+                            context, android.Manifest.permission.CAMERA
+                        ) == PackageManager.PERMISSION_GRANTED
+                    ) {
 
-                        currentImagePath != null -> {
-                            // الصورة القديمة من Room
-                            AsyncImage(
-                                model = currentImagePath,
-                                contentDescription = null,
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop
-                            )
-                        }
+                        val helper = ImageStorageHelper(context)
+                        val uri = helper.createCameraImageUri()
 
-                        else -> {
-                            // Placeholder
-                            Text(
-                                "Put Your Photo here",
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
+                        cameraImageUri.value = uri
+                        cameraLauncher.launch(uri)
+
+                    } else {
+
+                        pendingCamera = true
+                        cameraPermissionLauncher.launch(
+                            android.Manifest.permission.CAMERA
+                        )
+
                     }
                 }
-                Spacer(modifier = Modifier.width(6.dp))
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.fillMaxHeight()
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .width(70.dp)
-                            .weight(0.5f)
-                            .clip(Shape.medium)
-                            .background(Surface)
-                            .clickable {
-
-                                if (ContextCompat.checkSelfPermission(
-                                        context, android.Manifest.permission.CAMERA
-                                    ) == PackageManager.PERMISSION_GRANTED
-                                ) {
-
-                                    val helper = ImageStorageHelper(context)
-                                    val uri = helper.createCameraImageUri()
-
-                                    cameraImageUri.value = uri
-                                    cameraLauncher.launch(uri)
-
-                                } else {
-
-                                    pendingCamera = true
-                                    cameraPermissionLauncher.launch(
-                                        android.Manifest.permission.CAMERA
-                                    )
-
-                                }
-
-                            }, contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.AddAPhoto,
-                            contentDescription = null,
-                            tint = Primary
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    Box(
-                        modifier = Modifier
-                            .width(70.dp)
-                            .weight(0.5f)
-                            .clip(Shape.medium)
-                            .background(Surface)
-                            .clickable {
-                                imagePicker.launch("image/*")
-                            }, contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.PhotoLibrary,
-                            contentDescription = null,
-                            tint = Primary
-                        )
-                    }
-                }
-            }
-
+            )
+            Spacer(modifier = Modifier.height(6.dp))
             SheetTextField(
                 value = placeName,
                 onValueChange = {
@@ -261,56 +151,11 @@ fun PlaceEditorSheet(
                 placeHolderText = "e.g.Home, Work, Favorite Cafe",
                 isError = isNameError,
             )
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(vertical = 6.dp)
-            ) {
-                items(categories) { category ->
-                    FilterChip(
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = selectedCategory == category,
-                            borderColor = Color.Transparent,
-                            selectedBorderColor = Color.Transparent
-                        ),
-                        selected = selectedCategory == category,
-                        onClick = { selectedCategory = category },
-                        label = {
-                            Row(
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 8.dp)
-                            ) {
-                                Icon(
-                                    imageVector = when (category) {
-                                        "Home" -> Icons.Outlined.Home
-                                        "Work" -> Icons.Outlined.WorkOutline
-                                        "Food" -> Icons.Outlined.Restaurant
-                                        "Cafe" -> Icons.Outlined.LocalCafe
-                                        "Other" -> Icons.Outlined.AddHome
-                                        else -> Icons.Outlined.Park
-                                    },
-                                    contentDescription = null,
-                                    Modifier.size(16.dp),
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    category,
-                                    style = MaterialTheme.typography.labelSmall,
-                                )
-                            }
-                        },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = Primary,
-                            selectedLabelColor = Color.White,
-                            containerColor = Surface,
-                            labelColor = Color.Gray
-                        )
-                    )
-                }
-            }
+            CategoryChips(
+                categories = categories,
+                selectedCategory = selectedCategory,
+                onCategorySelect = { selectedCategory = it }
+            )
             SheetTextField(
                 value = placeNotes,
                 onValueChange = { placeNotes = it },
@@ -319,32 +164,7 @@ fun PlaceEditorSheet(
                 placeHolderText = "Add some notes about this place...",
             )
             Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                "Current Address",
-                style = MaterialTheme.typography.titleSmall,
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 6.dp)
-                    .clip(Shape.small)
-                    .background(Color(0xFFE5E5E5))
-            ) {
-                Row(
-                    verticalAlignment = Alignment.Top, modifier = Modifier.padding(12.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Map,
-                        contentDescription = null,
-                        Modifier
-                            .size(18.dp)
-                            .padding(end = 4.dp)
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(address)
-                }
-            }
-            val context = LocalContext.current
+            AddressBox(address = address)
             Row(
                 modifier = Modifier.padding(vertical = 12.dp),
             ) {
@@ -358,13 +178,12 @@ fun PlaceEditorSheet(
                                 isNameError = true
                                 return@SheetsButton
                             }
-                            // الكود سليم.. كمل حفظ المكان
                             isNameError = false
                             val imageHelper = ImageStorageHelper(context)
                             val savedImagePath = selectedImageUri?.let {
                                 imageHelper.saveImage(it)
                             }
-                            val place = PlaceEntity(
+                            val newPlace = PlaceEntity(
                                 name = placeName.trim(),
                                 notes = placeNotes,
                                 category = selectedCategory,
@@ -373,7 +192,7 @@ fun PlaceEditorSheet(
                                 address = address,
                                 imageUri = savedImagePath
                             )
-                            vm.savePlace(place)
+                            vm.savePlace(newPlace)
                             onDismiss()
                         } else {
 

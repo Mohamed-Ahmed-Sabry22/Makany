@@ -69,6 +69,7 @@ import com.kabo.a24_makany.ui.components.CurrentLocationCard
 import com.kabo.a24_makany.ui.components.MakanyMap
 import com.kabo.a24_makany.utils.LocationSettingsHandler
 import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -124,9 +125,7 @@ fun MapHomeScreen(
                 // المستخدم رفض يشغل الـ GPS
             }
         }
-    val locationSettingsHandler = remember {
-        LocationSettingsHandler(context)
-    }
+    val locationSettingsHandler: LocationSettingsHandler = koinInject()
 
     suspend fun checkLocationFlow() {
         if (!hasLocationPermission) return

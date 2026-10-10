@@ -23,7 +23,7 @@ fun SheetTextField(
     OutlinedTextField(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp),
+            ,
         value = value,
         onValueChange = onValueChange,
         isError = isError,
