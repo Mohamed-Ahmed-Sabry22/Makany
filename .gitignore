@@ -19,3 +19,8 @@ replay_pid*.log
 
 hs_err_pid*.log
 replay_pid*.log
+.kotlin/
+*.log
+hs_err_pid*
+replay_pid*
+_err_pid*
