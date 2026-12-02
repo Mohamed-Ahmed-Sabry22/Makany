@@ -1,29 +1,26 @@
 package com.kabo.a24_makany.ui.components
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import com.kabo.a24_makany.ui.theme.Shape
 
 @Composable
 fun SheetTextField(
-    value : String,
-    isError : Boolean = false,
-    onValueChange : (String)->Unit,
-    lines : Int = 1,
-    labelText : String,
-    placeHolderText : String
-    ) {
+    value: String,
+    isError: Boolean = false,
+    errorMessage: String = "This field cannot be empty",
+    onValueChange: (String) -> Unit,
+    lines: Int = 1,
+    labelText: String,
+    placeHolderText: String
+) {
     OutlinedTextField(
-        modifier = Modifier
-            .fillMaxWidth()
-            ,
+        modifier = Modifier.fillMaxWidth(),
         value = value,
         onValueChange = onValueChange,
         isError = isError,
@@ -43,7 +40,7 @@ fun SheetTextField(
         },
         supportingText = {
             if (isError) {
-                Text(text = "This field cannot be empty", color = MaterialTheme.colorScheme.error)
+                Text(text = errorMessage, color = MaterialTheme.colorScheme.error)
             }
         },
         shape = Shape.small

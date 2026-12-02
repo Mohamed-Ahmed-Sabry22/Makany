@@ -15,8 +15,11 @@ import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,6 +34,7 @@ import com.kabo.a24_makany.ui.components.CategoryChips
 import com.kabo.a24_makany.ui.components.PlaceImagePicker
 import com.kabo.a24_makany.ui.components.SheetTextField
 import com.kabo.a24_makany.ui.components.SheetsButton
+import com.kabo.a24_makany.ui.screens.places.PlaceSaveState
 import com.kabo.a24_makany.ui.screens.places.PlacesViewModel
 import com.kabo.a24_makany.utils.ImageStorageHelper
 import org.koin.compose.viewmodel.koinViewModel
@@ -102,8 +106,34 @@ fun PlaceEditorSheet(
     }
 
     val vm: PlacesViewModel = koinViewModel()
+    val saveState by vm.saveState.collectAsState()
+    val isSaving = saveState is PlaceSaveState.Saving
+    val sheetState = rememberModalBottomSheetState(
+        confirmValueChange = { saveState !is PlaceSaveState.Saving }
+    )
+
+    LaunchedEffect(Unit) {
+        vm.resetSaveState()
+    }
+    LaunchedEffect(saveState) {
+        if (saveState is PlaceSaveState.Saved) {
+            vm.resetSaveState()
+            onDismiss()
+        }
+    }
+
+    fun dismissSheet() {
+        if (!isSaving) {
+            vm.resetSaveState()
+            onDismiss()
+        }
+    }
+
     ModalBottomSheet(
-        onDismissRequest = onDismiss
+        sheetState = sheetState,
+        onDismissRequest = {
+            if (!isSaving) dismissSheet()
+        }
     ) {
         Column(
             modifier = Modifier.padding(top = 2.dp , bottom = 6.dp , start = 16.dp , end = 16.dp)
@@ -141,15 +171,22 @@ fun PlaceEditorSheet(
                 }
             )
             Spacer(modifier = Modifier.height(6.dp))
+            val isDuplicateName = saveState is PlaceSaveState.DuplicateName
             SheetTextField(
                 value = placeName,
                 onValueChange = {
                     placeName = it
                     if (isNameError) isNameError = false
+                    if (isDuplicateName) vm.resetSaveState()
                 },
                 labelText = "Place Name",
                 placeHolderText = "e.g.Home, Work, Favorite Cafe",
-                isError = isNameError,
+                isError = isNameError || isDuplicateName,
+                errorMessage = if (isDuplicateName) {
+                    "A place with this name already exists"
+                } else {
+                    "This field cannot be empty"
+                },
             )
             CategoryChips(
                 categories = categories,
@@ -165,6 +202,14 @@ fun PlaceEditorSheet(
             )
             Spacer(modifier = Modifier.height(6.dp))
             AddressBox(address = address)
+            if (saveState is PlaceSaveState.Failure) {
+                Text(
+                    text = "Couldn't save place. Please try again.",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+            }
             Row(
                 modifier = Modifier.padding(vertical = 12.dp),
             ) {
@@ -172,18 +217,24 @@ fun PlaceEditorSheet(
                     if (place == null) "Save Place" else "Update PLace",
                     Icons.Rounded.BookmarkBorder,
                     modifier = Modifier.fillMaxWidth(),
+                    enabled = !isSaving,
+                    isLoading = isSaving,
                     onClick = {
-                        if (place == null) {
-                            if (placeName.isBlank()) {
-                                isNameError = true
-                                return@SheetsButton
-                            }
-                            isNameError = false
-                            val imageHelper = ImageStorageHelper(context)
-                            val savedImagePath = selectedImageUri?.let {
-                                imageHelper.saveImage(it)
-                            }
-                            val newPlace = PlaceEntity(
+                        if (isSaving) return@SheetsButton
+                        if (placeName.isBlank()) {
+                            isNameError = true
+                            return@SheetsButton
+                        }
+
+                        isNameError = false
+                        val imageHelper = ImageStorageHelper(context)
+                        val savedImagePath = if (selectedImageUri != null) {
+                            imageHelper.saveImage(selectedImageUri!!)
+                        } else {
+                            currentImagePath
+                        }
+                        val placeToSave = if (place == null) {
+                            PlaceEntity(
                                 name = placeName.trim(),
                                 notes = placeNotes,
                                 category = selectedCategory,
@@ -192,37 +243,15 @@ fun PlaceEditorSheet(
                                 address = address,
                                 imageUri = savedImagePath
                             )
-                            vm.savePlace(newPlace)
-                            onDismiss()
                         } else {
-
-                            if (placeName.isBlank()) {
-                                isNameError = true
-                                return@SheetsButton
-                            }
-
-                            isNameError = false
-
-                            val imageHelper = ImageStorageHelper(context)
-
-                            val savedImagePath =
-                                if (selectedImageUri != null) {
-                                    imageHelper.saveImage(selectedImageUri!!)
-                                } else {
-                                    currentImagePath
-                                }
-
-                            val updatedPlace = place.copy(
+                            place.copy(
                                 name = placeName.trim(),
                                 notes = placeNotes,
                                 category = selectedCategory,
                                 imageUri = savedImagePath
                             )
-                            vm.savePlace(updatedPlace)
-
-                            onDismiss()
                         }
-
+                        vm.savePlace(placeToSave)
                     })
             }
 

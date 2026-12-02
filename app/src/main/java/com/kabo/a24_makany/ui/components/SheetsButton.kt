@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -22,13 +23,16 @@ import com.kabo.a24_makany.ui.theme.Surface
 
 @Composable
 fun SheetsButton(
-    text : String,
-    icon : ImageVector,
+    text: String,
+    icon: ImageVector,
     modifier: Modifier = Modifier,
-    onClick : () -> Unit
+    enabled: Boolean = true,
+    isLoading: Boolean = false,
+    onClick: () -> Unit
 ) {
     ElevatedButton(
         onClick = onClick,
+        enabled = enabled && !isLoading,
         shape = Shape.medium,
         colors = ButtonDefaults.elevatedButtonColors(Primary),
         modifier = modifier
@@ -36,15 +40,22 @@ fun SheetsButton(
         Row(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
-            modifier = modifier
-                .padding(vertical = 8.dp)
+            modifier = Modifier.padding(vertical = 8.dp)
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                Modifier.size(16.dp),
-                tint = Surface
-            )
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(16.dp),
+                    color = Surface,
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = Surface
+                )
+            }
             Spacer(modifier = Modifier.width(4.dp))
             Text(
                 text,
