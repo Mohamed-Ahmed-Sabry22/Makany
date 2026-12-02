@@ -7,6 +7,7 @@ import com.kabo.a24_makany.data.location.LocationHandler
 import com.kabo.a24_makany.ui.screens.home.MapHomeViewModel
 import com.kabo.a24_makany.ui.screens.places.PlacesViewModel
 import com.kabo.a24_makany.usecase.IsPlaceNameTakenUseCase
+import com.kabo.a24_makany.utils.ImageStorageHelper
 import com.kabo.a24_makany.utils.LocationSettingsHandler
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
@@ -21,7 +22,8 @@ val appModule = module {
     single { GeocoderHandler(androidContext()) }
     single { IsPlaceNameTakenUseCase(get()) }
     single { LocationSettingsHandler(androidContext()) }
+    single { ImageStorageHelper(androidContext()) }
 
-    viewModel { PlacesViewModel(get() , get()) }
-    viewModel { MapHomeViewModel(get() , get()) }
+    viewModel { PlacesViewModel(get(), get(), get()) }
+    viewModel { MapHomeViewModel(get(), get()) }
 }

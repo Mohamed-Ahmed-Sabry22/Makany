@@ -10,6 +10,7 @@ data class PlacesUiState(
 sealed interface PlaceSaveState {
     data object Idle : PlaceSaveState
     data object Saving : PlaceSaveState
+    data object InvalidName : PlaceSaveState
     data object DuplicateName : PlaceSaveState
     data object Saved : PlaceSaveState
     data object Failure : PlaceSaveState

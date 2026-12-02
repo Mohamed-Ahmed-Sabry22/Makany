@@ -172,16 +172,17 @@ fun PlaceEditorSheet(
             )
             Spacer(modifier = Modifier.height(6.dp))
             val isDuplicateName = saveState is PlaceSaveState.DuplicateName
+            val isInvalidName = saveState is PlaceSaveState.InvalidName
             SheetTextField(
                 value = placeName,
                 onValueChange = {
                     placeName = it
                     if (isNameError) isNameError = false
-                    if (isDuplicateName) vm.resetSaveState()
+                    if (isDuplicateName || isInvalidName) vm.resetSaveState()
                 },
                 labelText = "Place Name",
                 placeHolderText = "e.g.Home, Work, Favorite Cafe",
-                isError = isNameError || isDuplicateName,
+                isError = isNameError || isDuplicateName || isInvalidName,
                 errorMessage = if (isDuplicateName) {
                     "A place with this name already exists"
                 } else {
@@ -227,12 +228,6 @@ fun PlaceEditorSheet(
                         }
 
                         isNameError = false
-                        val imageHelper = ImageStorageHelper(context)
-                        val savedImagePath = if (selectedImageUri != null) {
-                            imageHelper.saveImage(selectedImageUri!!)
-                        } else {
-                            currentImagePath
-                        }
                         val placeToSave = if (place == null) {
                             PlaceEntity(
                                 name = placeName.trim(),
@@ -241,17 +236,21 @@ fun PlaceEditorSheet(
                                 latitude = latitude,
                                 longitude = longitude,
                                 address = address,
-                                imageUri = savedImagePath
+                                imageUri = currentImagePath
                             )
                         } else {
                             place.copy(
                                 name = placeName.trim(),
                                 notes = placeNotes,
                                 category = selectedCategory,
-                                imageUri = savedImagePath
+                                imageUri = currentImagePath
                             )
                         }
-                        vm.savePlace(placeToSave)
+                        vm.savePlace(
+                            place = placeToSave,
+                            selectedImageUri = selectedImageUri,
+                            originalImagePath = place?.imageUri
+                        )
                     })
             }
 
