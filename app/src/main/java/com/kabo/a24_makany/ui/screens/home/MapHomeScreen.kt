@@ -80,7 +80,12 @@ fun MapHomeScreen(
 
     // Launcher لطلب permission
     val context = LocalContext.current
-    var hasLocationPermission by remember { mutableStateOf(false) }
+    var hasLocationPermission by remember { mutableStateOf(
+        //false
+        ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+    ) }
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
@@ -158,7 +163,7 @@ fun MapHomeScreen(
     var isSavingPlace by remember { mutableStateOf(false) }
     // 1. LaunchedEffect دي وظيفتها "الطلب فقط" عند تغيير الـ permission
     LaunchedEffect(hasLocationPermission) {
-        checkLocationFlow()
+        if (vm.userLocation.value == null) checkLocationFlow()
     }
     // 2. LaunchedEffect تانية خالص مراقبة للـ userLocation ومسؤولة عن الـ Toast
     LaunchedEffect(userLocation) {

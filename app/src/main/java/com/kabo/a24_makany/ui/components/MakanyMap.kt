@@ -46,7 +46,7 @@ fun MakanyMap(
     var isMapLoaded by remember { mutableStateOf(false) }
     val defaultLocation = LatLng(30.0444, 31.2357)
     val cameraPositionState = rememberCameraPositionState {
-        position = CameraPosition.fromLatLngZoom(defaultLocation, 15f)
+        position = CameraPosition.fromLatLngZoom(userLocation ?: defaultLocation, 15f)
     }
     LaunchedEffect(userLocation, isSavingPlace) {
         userLocation?.let {

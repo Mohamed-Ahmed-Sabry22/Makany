@@ -13,9 +13,8 @@ val localProps = Properties().apply {
 android {
     namespace = "com.kabo.a24_makany"
     compileSdk {
-        version = release(37) {
-            minorApiLevel = 1
-        }
+        version = release(37)
+
     }
     buildFeatures {
         compose = true
